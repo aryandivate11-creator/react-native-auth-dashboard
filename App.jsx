@@ -1,52 +1,43 @@
-import { useState} from 'react';
-import { Text, View, StyleSheet, Button } from 'react-native';
-import { TextInput } from 'react-native';
-
+import React, { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import AppNavigator from './src/navigation/AppNavigator';
 
 const App = () => {
- 
-  const [text, setText] = useState('');
-  const [result, setResult] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
 
-  const handleSubmit = () =>{
-     setResult(text);
-     setText('');
-  }
+  useEffect(() => {
+    const loadSession = async () => {
+      const loggedIn = await AsyncStorage.getItem('isLoggedIn');
+      const storedUser = await AsyncStorage.getItem('user');
+
+      if (loggedIn === 'true' && storedUser) {
+        setUser(JSON.parse(storedUser));
+        setIsLoggedIn(true);
+      }
+    };
+    loadSession();
+  }, []);
+
+  const handleLoginSuccess = (userData) => {
+    setUser(userData);
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem('isLoggedIn');
+    setUser(null);
+    setIsLoggedIn(false);
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to React Native</Text>
-        <TextInput 
-        placeholder="Enter a text " 
-        style={styles.input}
-        value={text}
-        onChangeText={(value) => setText(value)}
-        />
-        <Button title="Submit" onPress={handleSubmit}></Button>
-        { result ? (<Text>Result : {result}</Text> ) : null}
-    </View>
-  )
-}
-export default App;
+    <AppNavigator
+      isLoggedIn={isLoggedIn}
+      user={user}
+      onLoginSuccess={handleLoginSuccess}
+      onLogout={handleLogout}
+    />
+  );
+};
 
-const styles = StyleSheet.create({
-  container :{
-    flex: 1,
-    justifyContent: "center", 
-    alignItems: "center",
-    backgroundColor: "#dadada",
-    gap:10,
-    padding:20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#000",
-  },
-  input:{
-    width:"100%",
-    padding:5,
-    borderWidth:1,
-    borderRadius:5,
-  }
-});
+export default App;
